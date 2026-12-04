@@ -24,6 +24,7 @@ if TYPE_CHECKING:
 from src.features.media.file_resolver import FilePathResolver
 from src.features.media.image_processor import ImageProcessor
 from src.features.media.media_types import MediaTypeResolver
+from src.platform.http.untrusted_media import is_active_content_name
 from src.platform.database.rows import dt_iso
 from src.platform.media_tools.probe import has_alpha_mode
 from src.platform.plugins import PluginRegistry
@@ -512,6 +513,8 @@ class MediaStore:
         # Validate content type
         if not self.media_types.is_valid_media_type(content_type):
             raise ValueError("Only image, video, and audio files are allowed")
+        if is_active_content_name(filename):
+            raise ValueError("SVG, HTML and other document formats are not allowed")
 
         # Execute before_upload hook
         run_veto_hook(self.plugins,
