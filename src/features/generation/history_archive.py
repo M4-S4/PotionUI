@@ -43,6 +43,7 @@ from src.features.generation.history_query import GenerationHistoryQuery
 from src.features.generation.run_report_artifacts import iter_ref_paths
 from src.features.generation.run_report_repository import GenerationRunReportRepository
 from src.platform.util.ids import generate_ulid
+from src.platform.http.untrusted_media import is_active_content_name
 from src.platform.plugins.limit_kinds import AdmissionRequest
 
 if TYPE_CHECKING:
@@ -150,6 +151,12 @@ class GenerationHistoryArchive:
         )
 
         return self.file_service.delete_generation_outputs(relative_paths)
+
+    @staticmethod
+    def _accepts_upload(media_resolver: MediaTypeResolver, upload_file) -> bool:
+        if not upload_file.content_type or not media_resolver.is_valid_media_type(upload_file.content_type):
+            return False
+        return not is_active_content_name(upload_file.filename)
 
     @staticmethod
     def _is_known_extension(media_resolver: MediaTypeResolver, file_ext: str) -> bool:
@@ -1156,7 +1163,7 @@ class GenerationHistoryArchive:
         for idx, upload_file in enumerate(files):
             # Validate file type
             media_resolver = MediaTypeResolver()
-            if not upload_file.content_type or not media_resolver.is_valid_media_type(upload_file.content_type):
+            if not self._accepts_upload(media_resolver, upload_file):
                 logger.warning(f"Skipping unsupported file: {upload_file.filename} (type: {upload_file.content_type})")
                 continue
 
@@ -1215,7 +1222,7 @@ class GenerationHistoryArchive:
         media_resolver = MediaTypeResolver()
         sizes = []
         for upload_file in files:
-            if not upload_file.content_type or not media_resolver.is_valid_media_type(upload_file.content_type):
+            if not self._accepts_upload(media_resolver, upload_file):
                 continue
             size = getattr(upload_file, "size", None)
             if not isinstance(size, int):

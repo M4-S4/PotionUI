@@ -10,6 +10,7 @@ from typing import Optional, Set
 
 from src.platform.filesystem import audio_formats, visual_formats
 from src.platform.filesystem.mesh_formats import mesh_format_registry
+from src.platform.http.untrusted_media import is_active_content_type
 
 
 # Longest signature first where two share a prefix (`RIFF`/`ftyp` containers
@@ -204,6 +205,9 @@ class MediaTypeResolver:
             True if the content type is allowed for upload
         """
         if not content_type:
+            return False
+        # image/svg+xml can carry script that runs on our origin.
+        if is_active_content_type(content_type):
             return False
         if (
             content_type.startswith('image/') or
