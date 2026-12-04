@@ -26,6 +26,7 @@ from src.platform.security.media_session import (
     media_cookie_name,
     partitioned_media_cookie_name,
 )
+from src.platform.http.untrusted_media import UntrustedMediaHeadersMiddleware
 from src.platform.security.redaction import SECRET_MASK, is_secret_key, redact_mapping
 from src.platform.security.session_renewal import renewed_token
 
@@ -240,6 +241,8 @@ class LoggingMiddleware(BaseHTTPMiddleware):
 
 def register_middleware(app: FastAPI) -> None:
     """Add the middleware stack to `app`, preserving the original order."""
+    app.add_middleware(UntrustedMediaHeadersMiddleware)
+
     # Add middleware for better performance and concurrency
     app.add_middleware(CompressibleGZipMiddleware, minimum_size=1000)
 
