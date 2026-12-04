@@ -206,7 +206,6 @@ class MediaTypeResolver:
         """
         if not content_type:
             return False
-        # image/svg+xml can carry script that runs on our origin.
         if is_active_content_type(content_type):
             return False
         if (
