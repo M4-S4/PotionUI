@@ -1,5 +1,3 @@
-"""An SVG carries script that runs on PotionUI's origin, so no upload path stores one."""
-
 from unittest.mock import AsyncMock, MagicMock, Mock
 
 import pytest

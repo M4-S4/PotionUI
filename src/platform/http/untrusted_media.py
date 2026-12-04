@@ -1,17 +1,9 @@
-"""Guards for user-supplied media: refuse active formats on upload, neuter them on serve.
-
-Media is served from the app's own origin, so a file a browser renders as a
-document (SVG, HTML, XML) runs its script with an admin's session when the
-admin opens it. Uploads refuse those formats; the serve-side headers cover
-files that were stored before the upload check existed.
-"""
-
 from pathlib import PurePath
 from typing import Optional
 
 from starlette.datastructures import MutableHeaders
 
-# Formats a browser executes or renders as a document when opened directly.
+
 ACTIVE_CONTENT_EXTENSIONS = frozenset({
     ".svg", ".svgz",
     ".html", ".htm", ".xhtml", ".xht", ".shtml",
@@ -24,15 +16,11 @@ _ACTIVE_CONTENT_TYPE_MARKERS = ("svg", "html", "xml", "javascript", "ecmascript"
 
 UNTRUSTED_MEDIA_PATH_PREFIX = "/api/media/"
 
-# `sandbox` without allow-scripts also blocks script in any document that
-# slips through; image/media/style sources stay open so a file opened
-# directly in a tab still displays.
 UNTRUSTED_MEDIA_CSP = (
     "default-src 'none'; img-src 'self' data: blob:; media-src 'self' blob:; "
     "style-src 'unsafe-inline'; sandbox"
 )
 
-# Served inline: browsers render these as passive media, never as a document.
 _PASSIVE_TYPE_PREFIXES = ("image/", "video/", "audio/", "model/")
 
 
@@ -50,7 +38,6 @@ def is_active_content_name(filename: Optional[str]) -> bool:
 
 
 def is_active_content_upload(filename: Optional[str], content_type: Optional[str]) -> bool:
-    """Whether an upload claims a format a browser would run as a document."""
     return is_active_content_name(filename) or is_active_content_type(content_type)
 
 
@@ -78,8 +65,6 @@ def harden_untrusted_media_headers(headers: MutableHeaders) -> None:
 
 
 class UntrustedMediaHeadersMiddleware:
-    """Hardens every response under `/api/media/`, whichever route produced it."""
-
     def __init__(self, app, path_prefix: str = UNTRUSTED_MEDIA_PATH_PREFIX):
         self.app = app
         self.path_prefix = path_prefix
